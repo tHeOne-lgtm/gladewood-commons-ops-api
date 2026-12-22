@@ -211,7 +211,8 @@ def test_schedule_and_texting_hours_defer_without_holding(client, db, admin_head
     rep = dispatch(db, settings, now=night, email_transport=live.email_transport, twilio_transport=live.twilio_transport)
     assert rep["examined"] == 1 and rep["deferred"] == 1 and rep["sent"] == 0   # the email is not due; the SMS waits
     assert db.get(OutboxItem, s["id"]).status == "approved"
-    day = datetime(2026, 11, 22, 15, 0, tzinfo=timezone.utc) + timedelta(hours=3)
+    # 18:00 UTC tomorrow: inside 8-21 Eastern and always after `later` (a fixed date here stopped working once it fell behind the real clock)
+    day = (datetime.now(timezone.utc) + timedelta(days=1)).replace(hour=18, minute=0, second=0, microsecond=0)
     rep = dispatch(db, settings, now=day, email_transport=live.email_transport, twilio_transport=live.twilio_transport)
     assert rep["sent"] == 2 and rep["deferred"] == 0
 
