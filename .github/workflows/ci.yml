@@ -42,6 +42,16 @@ jobs:
           alembic upgrade head
           alembic downgrade base
           alembic upgrade head
+      - name: Every public table has row level security on
+        run: |
+          python - <<'EOF'
+          import psycopg
+          with psycopg.connect("${{ env.PG_BASE }}/gladewood_migrate") as c:
+              off = [r[0] for r in c.execute("SELECT tablename FROM pg_tables WHERE schemaname = 'public' AND NOT rowsecurity ORDER BY 1")]
+          if off:
+              raise SystemExit("RLS is off on: " + ", ".join(off) + ". Enable it in the migration that creates the table.")
+          print("RLS on for every public table")
+          EOF
       - name: Unit tests (SQLite)
         run: python -m pytest -q
       - name: Unit tests against the Alembic-migrated schema (Postgres)
